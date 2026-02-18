@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DanCoin Кликер</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #1a1a2e;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #f1c40f;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+            margin: 10px 0 5px;
+        }
+        .balance {
+            font-size: 32px;
+            font-weight: bold;
+            background: #16213e;
+            padding: 10px 30px;
+            border-radius: 50px;
+            margin: 10px 0 20px;
+            border: 2px solid #f1c40f;
+            color: #f1c40f;
+        }
+        .coin {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 0 30px rgba(241, 196, 15, 0.3);
+        }
+        .coin:active {
+            transform: scale(0.95);
+        }
+        .status {
+            margin-top: 20px;
+            color: #4ecdc4;
+            font-size: 14px;
+        }
+        button {
+            background: #f1c40f;
+            border: none;
+            color: #1a1a2e;
+            font-weight: bold;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 16px;
+            margin-top: 20px;
+            cursor: pointer;
+            border: 2px solid #e67e22;
+        }
+    </style>
+</head>
+<body>
+    <h1>🪙 DanCoin 🪙</h1>
+    <div class="balance" id="balance">0</div>
+    
+    <!-- ЗДЕСЬ ВАША КАРТИНКА. Положите её в ту же папку, что и HTML -->
+    <img src="coin.png" alt="DanCoin" class="coin" id="coinImage" onclick="tap()">
+    
+    <div class="status" id="status">Нажимай на монету!</div>
+    <button onclick="sendProgress()">💾 Сохранить прогресс</button>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        // Получаем информацию о пользователе из Telegram
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Растягиваем на весь экран
+        tg.enableClosingConfirmation(); // Спрашиваем подтверждение при закрытии
+        
+        // Данные пользователя
+        const user = tg.initDataUnsafe?.user;
+        const userId = user?.id || 0;
+        const username = user?.username || 'Игрок';
+        
+        // Переменные игры
+        let balance = 0;
+        const balanceElement = document.getElementById('balance');
+        const statusElement = document.getElementById('status');
+        
+        // Пытаемся загрузить баланс из кеша браузера (если есть)
+        const savedBalance = localStorage.getItem(`dancoin_${userId}`);
+        if (savedBalance) {
+            balance = parseInt(savedBalance);
+            balanceElement.textContent = balance;
+            statusElement.textContent = `С возвращением, ${username}!`;
+        } else {
+            statusElement.textContent = `Привет, ${username}! Кликай!`;
+        }
+        
+        // Функция тапа по картинке
+        function tap() {
+            balance += 1;
+            balanceElement.textContent = balance;
+            // Сохраняем в локальном хранилище браузера на всякий случай
+            localStorage.setItem(`dancoin_${userId}`, balance);
+            
+            // Маленькая анимация (дополнительно к CSS)
+            const coin = document.getElementById('coinImage');
+            coin.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                coin.style.transform = 'scale(1)';
+            }, 100);
+        }
+        
+        // Функция отправки прогресса в бота
+        function sendProgress() {
+            if (!userId) {
+                statusElement.textContent = 'Ошибка: не удалось получить ID пользователя';
+                return;
+            }
+            
+            // Отправляем данные в бота в формате "user_id:balance"
+            tg.sendData(`${userId}:${balance}`);
+            statusElement.textContent = '✅ Прогресс отправлен в бота!';
+            
+            // Обновляем сохранение в localStorage
+            localStorage.setItem(`dancoin_${userId}`, balance);
+        }
+        
+        // Автоматически отправляем прогресс при закрытии приложения
+        window.addEventListener('beforeunload', function() {
+            // Не гарантируется, но попытаемся
+            if (userId) {
+                tg.sendData(`${userId}:${balance}`);
+            }
+        });
+    </script>
+</body>
+</html>
